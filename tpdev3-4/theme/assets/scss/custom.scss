@@ -1,0 +1,42 @@
+.continue-shopping-button {
+  border-radius: 0;
+  border-color: #0f62fe;
+  color: #0f62fe;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  &:hover {
+    background-color: #0f62fe;
+    color: #ffffff;
+  }
+}
+
+.button,
+.input,
+.select select,
+.box,
+.card {
+  border-radius: 0;
+}
+
+.home-slider .caption {
+  background: linear-gradient(180deg, rgba(22, 22, 22, 0.05) 0%, rgba(22, 22, 22, 0.72) 100%);
+  padding: 1.5rem;
+}
+
+.product-caption .product-name {
+  font-weight: 600;
+}
+
+.success-alert-text {
+  color: $green;
+}
+
+.warning-alert-text {
+  color: $error-alert-text;
+}
+
+.error-alert-text {
+  color: $error-alert-text;
+}
