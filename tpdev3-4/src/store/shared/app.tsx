@@ -4,6 +4,8 @@ import { Route, useLocation } from "react-router-dom"
 import { animateScroll } from "react-scroll"
 import { setCurrentPage } from "./actions"
 import AccountContainer from "./containers/account"
+import AdminDashboardContainer from "./containers/adminDashboard"
+import AdminLoginContainer from "./containers/adminLogin"
 import CategoryContainer from "./containers/category"
 import CheckoutContainer from "./containers/checkout"
 import CheckoutSuccessContainer from "./containers/checkoutSuccess"
@@ -33,6 +35,7 @@ const SwitchContainers: FC<Props> = props => {
   const routes = [
     { path: "/", component: <IndexContainer /> },
     { path: "/login", component: <LoginContainer /> },
+    { path: "/login/admin", component: <AdminLoginContainer /> },
     { path: "/register", component: <RegisterContainer /> },
     { path: "/customer-account", component: <AccountContainer /> },
     {
@@ -65,6 +68,17 @@ const SwitchContainers: FC<Props> = props => {
 
     setPrevLocation(location)
   }, [location])
+
+  if (location.pathname === "/login/admin") {
+    return <AdminLoginContainer />
+  }
+
+  if (
+    location.pathname === "/admin" ||
+    location.pathname.startsWith("/admin/")
+  ) {
+    return <AdminDashboardContainer />
+  }
 
   switch (currentPage.type) {
     case PRODUCT:

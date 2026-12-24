@@ -445,20 +445,71 @@ const addShippingMethods = async db => {
     .countDocuments({})
   const shippingMethodsNotExists = shippingMethodsCount === 0
   if (shippingMethodsNotExists) {
-    await db.collection("shippingMethods").insertOne({
-      name: "Courier Service",
-      enabled: true,
-      conditions: {
-        countries: [],
-        states: [],
-        cities: [],
-        subtotal_min: 0,
-        subtotal_max: 0,
-        weight_total_min: 0,
-        weight_total_max: 0,
+    const standardFields = [
+      { key: "full_name", label: "Full name", required: true },
+      { key: "address1", label: "Street address", required: true },
+      { key: "address2", label: "Apartment, suite, floor", required: false },
+      { key: "city", label: "City", required: true },
+      { key: "state", label: "State / Province", required: false },
+      { key: "postal_code", label: "Postal code", required: true },
+      { key: "phone", label: "Phone number", required: true },
+    ]
+    const defaultConditions = {
+      countries: [],
+      states: [],
+      cities: [],
+      subtotal_min: 0,
+      subtotal_max: 0,
+      weight_total_min: 0,
+      weight_total_max: 0,
+    }
+    await db.collection("shippingMethods").insertMany([
+      {
+        name: "Standard Ground Delivery",
+        description: "3 to 5 business days with full parcel tracking",
+        price: 0,
+        position: 1,
+        enabled: true,
+        conditions: defaultConditions,
+        fields: standardFields,
       },
-    })
-    winston.info("- Added shipping method")
+      {
+        name: "Express Courier (24-48h)",
+        description: "Priority door-to-door air and road courier with signature",
+        price: 15,
+        position: 2,
+        enabled: true,
+        conditions: defaultConditions,
+        fields: standardFields,
+      },
+      {
+        name: "Same-Day City Courier",
+        description:
+          "Direct courier dispatch within Algiers on orders placed before 15:00",
+        price: 25,
+        position: 3,
+        enabled: true,
+        conditions: defaultConditions,
+        fields: standardFields,
+      },
+      {
+        name: "Studio Pickup (Algiers)",
+        description: "Ready within 2 hours at 14 Rue Didouche Mourad, Algiers",
+        price: 0,
+        position: 4,
+        enabled: true,
+        conditions: defaultConditions,
+        fields: [
+          { key: "full_name", label: "Recipient full name", required: true },
+          {
+            key: "phone",
+            label: "Mobile phone for pickup notice",
+            required: true,
+          },
+        ],
+      },
+    ])
+    winston.info("- Added shipping methods")
   }
 }
 
@@ -468,17 +519,34 @@ const addPaymentMethods = async db => {
     .countDocuments({})
   const paymentMethodsNotExists = paymentMethodsCount === 0
   if (paymentMethodsNotExists) {
-    await db.collection("paymentMethods").insertOne({
-      name: "Cash On Delivery",
-      enabled: true,
-      conditions: {
-        countries: [],
-        shipping_method_ids: [],
-        subtotal_min: 0,
-        subtotal_max: 0,
+    await db.collection("paymentMethods").insertMany([
+      {
+        name: "Cash on Delivery",
+        description: "Pay in cash directly to the courier upon delivery",
+        position: 1,
+        enabled: true,
+        conditions: {
+          countries: [],
+          shipping_method_ids: [],
+          subtotal_min: 0,
+          subtotal_max: 0,
+        },
       },
-    })
-    winston.info("- Added payment method")
+      {
+        name: "Card on Delivery / Bank Transfer",
+        description:
+          "Pay via mobile card terminal on handoff or direct bank transfer",
+        position: 2,
+        enabled: true,
+        conditions: {
+          countries: [],
+          shipping_method_ids: [],
+          subtotal_min: 0,
+          subtotal_max: 0,
+        },
+      },
+    ])
+    winston.info("- Added payment methods")
   }
 }
 
@@ -600,6 +668,22 @@ const addUser = async (db, userEmail) => {
   }
 }
 
+const addAdminUser = async db => {
+  const adminsCount = await db.collection("admins").countDocuments({})
+  if (adminsCount === 0) {
+    const { hash } = await import("./lib/utils")
+    const passwordHash = await hash("Admin123!")
+    await db.collection("admins").insertOne({
+      name: "Store Administrator",
+      email: "admin@aurastore.dev",
+      role: "admin",
+      password: passwordHash,
+      date_created: new Date(),
+    })
+    winston.info("- Added default admin account: admin@aurastore.dev")
+  }
+}
+
 const addSettings = async (db, { domain }) => {
   if (domain && (domain.includes("https://") || domain.includes("http://"))) {
     await db.collection("settings").updateOne(
@@ -646,6 +730,7 @@ const addSettings = async (db, { domain }) => {
   await addPaymentMethods(db)
   await createAllIndexes(db)
   await addUser(db, userEmail)
+  await addAdminUser(db)
   await addSettings(db, {
     domain,
   })

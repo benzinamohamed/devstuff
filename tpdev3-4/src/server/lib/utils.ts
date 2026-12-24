@@ -1,11 +1,11 @@
 import { RouterContext } from "@koa/router"
-import axios, { AxiosResponse } from "axios"
+import { randomBytes, scrypt, timingSafeEqual } from "crypto"
 import { ensureDir } from "fs-extra"
 import koaBody from "koa-body"
 import { resolve } from "path"
 import slug from "slug"
+import { promisify } from "util"
 import SitemapService from "../services/sitemap"
-import serverSettings from "./settings"
 
 const slugConfig = {
   symbols: false, // replace unicode symbols or not
@@ -91,46 +91,23 @@ export const saveFile = async <Multiples extends boolean>(
   return value as Multiples extends true ? SaveFileReturn[] : SaveFileReturn
 }
 
-interface Hash {
-  password: string
-  iterations?: number
-  memory?: number
-}
+const scryptAsync = promisify(scrypt)
 
 export const hash = async (password: string) => {
-  const { data } = await axios.post<string, AxiosResponse<string>, Hash>(
-    "https://crypto.services.ansiglobal.com/hash",
-    {
-      password,
-      memory: 2 ** serverSettings.hashMemory,
-    },
-    {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    }
-  )
-
-  return data
-}
-
-interface Compare {
-  hash: string
-  password: string
+  const salt = randomBytes(16).toString("hex")
+  const derivedKey = (await scryptAsync(password, salt, 64)) as Buffer
+  return `scrypt$${salt}$${derivedKey.toString("hex")}`
 }
 
 export const compare = async (password: string, passwordHash: string) => {
-  const { status } = await axios.post<string, AxiosResponse<string>, Compare>(
-    "https://crypto.services.ansiglobal.com/compare",
-    { hash: passwordHash, password },
-    {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    }
-  )
-
-  return status === 200
+  if (!password || !passwordHash) return false
+  const parts = passwordHash.split("$")
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false
+  const [, salt, keyHex] = parts
+  const keyBuffer = Buffer.from(keyHex, "hex")
+  const derivedKey = (await scryptAsync(password, salt, 64)) as Buffer
+  if (keyBuffer.length !== derivedKey.length) return false
+  return timingSafeEqual(keyBuffer, derivedKey)
 }
 
 export default {

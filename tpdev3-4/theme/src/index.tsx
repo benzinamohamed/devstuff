@@ -9,6 +9,8 @@ declare global {
 }
 
 export { default as AccountContainer } from "./containers/account"
+export { default as AdminDashboardContainer } from "./containers/adminDashboard"
+export { default as AdminLoginContainer } from "./containers/adminLogin"
 export { default as CategoryContainer } from "./containers/category"
 export { default as CheckoutContainer } from "./containers/checkout"
 export { default as CheckoutSuccessContainer } from "./containers/checkoutSuccess"

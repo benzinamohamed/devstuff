@@ -1,6 +1,7 @@
 import Lscache from "lscache"
 import React, { FC, useEffect, useState } from "react"
 import { NavLink } from "react-router-dom"
+import { getAdminToken } from "../../lib/adminApi"
 import { text } from "../../lib/settings"
 import Cart from "./cart"
 import CartIndicator from "./cartIndicator"
@@ -8,9 +9,9 @@ import HeadMenu from "./headMenu"
 import Login from "./login"
 import SearchBox from "./searchBox"
 
-const Logo = ({ src, onClick, alt }) => (
-  <NavLink className="logo-image" to="/" onClick={onClick}>
-    <img src={src} alt={alt} />
+const Logo = ({ onClick }) => (
+  <NavLink className="brand-wordmark" to="/" onClick={onClick}>
+    AURA
   </NavLink>
 )
 
@@ -56,6 +57,11 @@ const Header: FC<Props> = props => {
   const [siteState, setSiteState] = useState(state.SITE)
   const [mobileSearchIsActive, setMobileSearchIsActive] = useState(false)
   const [initCart, setInitCart] = useState(props.state.cart)
+  const [isAdminSignedIn, setIsAdminSignedIn] = useState(false)
+
+  useEffect(() => {
+    setIsAdminSignedIn(Boolean(getAdminToken()))
+  }, [props.state.location])
 
   const {
     cartLayerInitialized,
@@ -135,16 +141,18 @@ const Header: FC<Props> = props => {
 
   const handleLogin = () => {
     Lscache.flushExpired()
-    if (Lscache.get("auth_data") === null) {
-      loggedinUserTimeUp({
-        authenticated: false,
-      })
-      setLocation("/login")
-    } else {
+    if (Lscache.get("auth_data") !== null) {
       customerData({
         token: Lscache.get("auth_data"),
       })
       setLocation("/customer-account")
+    } else if (getAdminToken()) {
+      setLocation("/customer-account")
+    } else {
+      loggedinUserTimeUp({
+        authenticated: false,
+      })
+      setLocation("/login")
     }
   }
 
@@ -182,23 +190,20 @@ const Header: FC<Props> = props => {
     <>
       <header className={mobileSearchIsActive ? "search-active" : ""}>
         <div className="container">
-          <div className="columns is-gapless is-mobile header-container">
-            <div className="column is-4 column-burger">
+          <div className="header-bar">
+            <div className="header-left">
               {!showBackButton && (
                 <BurgerButton onClick={menuToggle} className={classToggle} />
               )}
               {showBackButton && <BackButton onClick={handleGoBack} />}
+              <Logo onClick={() => updateSiteState(state.SITE)} />
             </div>
 
-            <div className="column is-4 has-text-centered column-logo">
-              <Logo
-                src={settings.logo}
-                onClick={() => updateSiteState(state.SITE)}
-                alt="logo"
-              />
-            </div>
+            <nav className="primary-nav is-hidden-mobile" aria-label="Primary">
+              <HeadMenu categories={categories} isMobile={false} />
+            </nav>
 
-            <div className="column is-4 has-text-right header-block-right">
+            <div className="header-block-right">
               <span
                 className="icon icon-search is-hidden-tablet"
                 onClick={searchToggle}
@@ -207,7 +212,7 @@ const Header: FC<Props> = props => {
                   src="/assets/images/search.svg"
                   alt={text.search}
                   title={text.search}
-                  style={{ minWidth: 24 }}
+                  style={{ minWidth: 20 }}
                 />
               </span>
               <SearchBox
@@ -215,6 +220,11 @@ const Header: FC<Props> = props => {
                 onSearch={handleSearch}
                 className={mobileSearchIsActive ? "search-active" : ""}
               />
+              {isAdminSignedIn && (
+                <NavLink to="/admin" className="header-admin-link">
+                  Dashboard
+                </NavLink>
+              )}
               <Login onClick={handleLogin} />
               <CartIndicator
                 cart={cart}
@@ -230,10 +240,6 @@ const Header: FC<Props> = props => {
                 />
               </div>
             </div>
-          </div>
-
-          <div className="primary-nav is-hidden-mobile">
-            <HeadMenu categories={categories} isMobile={false} />
           </div>
         </div>
       </header>

@@ -5,37 +5,26 @@ import { Link, NavLink, Redirect } from "react-router-dom"
 import { getValidation } from "../../lib/helper"
 import { text } from "../../lib/settings"
 
-const validateRequired = value =>
-  value && value.length > 0 ? undefined : text.required
-
-const validateEmail = value =>
-  value && !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i.test(value)
-    ? text.emailInvalid
-    : undefined
-
-const ReadOnlyField = ({ name, value }) => {
-  return (
-    <div className="checkout-field-preview">
-      <div className="name">{name}</div>
-      <div className="value">{value}</div>
-    </div>
-  )
-}
-
 const InputField = field => (
-  <div className={field.className}>
-    <label htmlFor={field.id}>
-      {field.label}
-      {field.meta.touched && field.meta.error && (
-        <span className="error">{field.meta.error}</span>
-      )}
-    </label>
-    <input
-      {...field.input}
-      placeholder={field.placeholder}
-      id={field.id}
-      className={field.meta.touched && field.meta.error ? "invalid" : ""}
-    />
+  <div className="auth-field">
+    <div className="auth-label-row">
+      <label htmlFor={field.id}>{field.label}</label>
+      {field.rightSlot}
+    </div>
+    <div className="auth-input-wrap">
+      <input
+        {...field.input}
+        type={field.inputType || field.type || "text"}
+        placeholder={field.placeholder}
+        id={field.id}
+        autoComplete={field.autoComplete}
+        className={field.meta.touched && field.meta.error ? "invalid" : ""}
+      />
+      {field.inputAction}
+    </div>
+    {field.meta.touched && field.meta.error && (
+      <span className="auth-field-error">{field.meta.error}</span>
+    )}
   </div>
 )
 
@@ -47,7 +36,7 @@ interface Props {
 }
 
 const Login: FC<Props> = props => {
-  const [unauthorized, setUnauthorized] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const {
     onSubmit,
@@ -56,14 +45,9 @@ const Login: FC<Props> = props => {
     checkoutFields,
   } = props
 
-  const verifyAuth = () => {
-    setUnauthorized(true)
-  }
-
   const getField = fieldName => {
     const fields = checkoutFields || []
-    const field = fields.find(item => item.name === fieldName)
-    return field
+    return fields.find(item => item.name === fieldName)
   }
 
   const getFieldStatus = fieldName => {
@@ -71,163 +55,130 @@ const Login: FC<Props> = props => {
     return field && field.status ? field.status : "required"
   }
 
-  const isFieldOptional = fieldName => {
-    return getFieldStatus(fieldName) === "optional"
-  }
-
-  const isFieldHidden = fieldName => {
-    return getFieldStatus(fieldName) === "hidden"
-  }
+  const isFieldOptional = fieldName => getFieldStatus(fieldName) === "optional"
+  const isFieldHidden = fieldName => getFieldStatus(fieldName) === "hidden"
 
   const validate = getValidation((value, key, string) => {
     const isEmail = key === "email" ? string.email(text.emailInvalid) : string
-    const isRequired = isFieldOptional(key)
-      ? isEmail
-      : isEmail.required(text.required)
-
-    return isRequired
+    return isFieldOptional(key) ? isEmail : isEmail.required(text.required)
   })
 
-  const getFieldValidators = fieldName => {
-    const isOptional = isFieldOptional(fieldName)
-
-    return value => {
-      const checkValidateRequired = !isOptional && validateRequired(value)
-      const checkValidateEmail = fieldName === "email" && validateEmail(value)
-
-      return checkValidateRequired || checkValidateEmail
-    }
+  if (
+    customerProperties !== undefined &&
+    customerProperties.authenticated &&
+    Lscache.get("auth_data") !== null
+  ) {
+    return <Redirect to={{ pathname: "/customer-account" }} />
   }
-
-  const getFieldPlaceholder = fieldName => {
-    const field = getField(fieldName)
-    return field && field.placeholder && field.placeholder.length > 0
-      ? field.placeholder
-      : ""
-  }
-
-  const getFieldLabelText = fieldName => {
-    const field = getField(fieldName)
-    if (field && field.label && field.label.length > 0) {
-      return field.label
-    } else {
-      switch (fieldName) {
-        case "email":
-          return text.email
-          break
-        case "password":
-          return text.password
-          break
-        default:
-          return "Unnamed field"
-      }
-    }
-  }
-
-  const getFieldLabel = fieldName => {
-    const labelText = getFieldLabelText(fieldName)
-    return isFieldOptional(fieldName)
-      ? `${labelText} (${text.optional})`
-      : labelText
-  }
-
-  if (customerProperties !== undefined && Lscache.get("auth_data") !== null) {
-    return (
-      <Redirect
-        to={{
-          pathname: "/customer-account",
-        }}
-      />
-    )
-  }
-
-  if (customerProperties !== undefined) {
-    if (!customerProperties.authenticated) {
-      if (!unauthorized) {
-        verifyAuth()
-      }
-    }
-  }
-
-  const inputClassName = "login-input-field"
-  const titleClassName = "login-title"
-  const loginButtonClass = "account-button button"
-  const loginSectionGuest = "login-section-guest"
-  const errorAlertText = "error-alert-text"
-  const loginForm =
-    cartlayerBtnInitialized !== undefined && cartlayerBtnInitialized
-      ? "login-form login-form login-form-with-guest"
-      : "login-form"
 
   return (
-    <div className="login-container">
-      <Form onSubmit={onSubmit} validate={validate}>
-        {({ handleSubmit }) => (
-          <form onSubmit={handleSubmit} className={loginForm}>
-            <div className="login-section">
-              <h2 className={titleClassName}>{text.login_title}</h2>
-              {customerProperties !== undefined &&
-              customerProperties.loggedin_failed ? (
-                <p className={errorAlertText}>{text.login_failed}</p>
-              ) : (
-                ""
-              )}
-              {!isFieldHidden("email") && (
-                <Field
-                  className={inputClassName}
-                  name="email"
-                  id="customer.email"
-                  component={InputField}
-                  type="email"
-                  label={getFieldLabel("email")}
-                  placeholder={getFieldPlaceholder("email")}
-                />
-              )}
+    <div className="auth-shell">
+      <div className="auth-split">
+        <div className="auth-media">
+          <img
+            src="/assets/images/cat-audio.jpg"
+            alt="AURA studio audio equipment"
+          />
+          <div className="auth-media-overlay">
+            <h2 className="auth-media-title">AURA Account</h2>
+            <p className="auth-media-copy">
+              Access your personal details, saved delivery addresses, and order
+              history in one place.
+            </p>
+          </div>
+        </div>
 
-              {!isFieldHidden("password") && (
-                <Field
-                  className={inputClassName}
-                  name="password"
-                  id="customer.password"
-                  component={InputField}
-                  type="password"
-                  label={getFieldLabel("password")}
-                  placeholder={getFieldPlaceholder("password")}
-                />
-              )}
-              <div className="login-link-wrap">
-                <Link to="/forgot-password">{text.forgot_password}</Link>
-              </div>
-              <div className="login-button-wrap">
-                <button type="submit" className={loginButtonClass}>
-                  {text.login}
-                </button>
-              </div>
+        <div className="auth-panel">
+          <div className="auth-tabs" role="tablist">
+            <span className="auth-tab is-active">Sign in</span>
+            <NavLink to="/register" className="auth-tab">
+              Create account
+            </NavLink>
+          </div>
 
-              <NavLink className="logo-image" to="/register">
-                <div className="login-button-wrap">
-                  <button type="button" className={loginButtonClass}>
-                    {text.register}
+          <h1 className="auth-heading">Sign in to your account</h1>
+          <p className="auth-subcopy">
+            Enter your email address and password to continue.
+          </p>
+
+          {customerProperties !== undefined &&
+            customerProperties.loggedin_failed && (
+              <div className="auth-alert auth-alert-error" role="alert">
+                We could not match that email and password. Check your
+                credentials and try again.
+              </div>
+            )}
+
+          <Form onSubmit={onSubmit} validate={validate}>
+            {({ handleSubmit, submitting }) => (
+              <form onSubmit={handleSubmit} className="auth-form" noValidate>
+                {!isFieldHidden("email") && (
+                  <Field
+                    name="email"
+                    id="customer.email"
+                    component={InputField}
+                    type="email"
+                    autoComplete="email"
+                    label="Email address"
+                    placeholder="name@example.com"
+                  />
+                )}
+
+                {!isFieldHidden("password") && (
+                  <Field
+                    name="password"
+                    id="customer.password"
+                    component={InputField}
+                    inputType={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    label="Password"
+                    placeholder="Enter your password"
+                    rightSlot={
+                      <Link to="/forgot-password" className="auth-inline-link">
+                        Forgot password?
+                      </Link>
+                    }
+                    inputAction={
+                      <button
+                        type="button"
+                        className="auth-toggle-pw"
+                        onClick={() => setShowPassword(v => !v)}
+                      >
+                        {showPassword ? "Hide" : "Show"}
+                      </button>
+                    }
+                  />
+                )}
+
+                <div className="auth-actions">
+                  <button
+                    type="submit"
+                    className="button is-primary auth-submit"
+                    disabled={submitting}
+                  >
+                    {submitting ? "Signing in..." : "Sign in"}
                   </button>
                 </div>
+              </form>
+            )}
+          </Form>
+
+          {cartlayerBtnInitialized === true && (
+            <div className="auth-guest-block">
+              <div className="auth-guest-title">Checkout without an account</div>
+              <p className="auth-guest-copy">
+                Proceed directly to shipping and payment as a guest customer.
+              </p>
+              <NavLink
+                className="continue-shopping-button button auth-submit"
+                to="/checkout"
+              >
+                Continue as guest
               </NavLink>
             </div>
-          </form>
-        )}
-      </Form>
-      {cartlayerBtnInitialized !== undefined && cartlayerBtnInitialized && (
-        <div className={loginSectionGuest}>
-          <h2>{text.continue_guest_headline}</h2>
-          <p>{text.continue_guest_text}</p>
-          <NavLink
-            className="button loginButtonClass"
-            style={{ textTransform: "uppercase" }}
-            to="/checkout"
-          >
-            {text.proceedToCheckout}
-          </NavLink>
+          )}
         </div>
-      )}
+      </div>
     </div>
   )
 }

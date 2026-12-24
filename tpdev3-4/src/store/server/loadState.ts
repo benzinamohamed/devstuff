@@ -13,7 +13,17 @@ const PRODUCT_FIELDS =
 const CATEGORIES_FIELDS =
   "image,name,description,meta_description,meta_title,sort,parent_id,position,slug,id"
 
+const isAdminStorefrontPath = (path: string) =>
+  path === "/login/admin" || path === "/admin" || path.startsWith("/admin/")
+
 const getCurrentPage = path => {
+  if (isAdminStorefrontPath(path)) {
+    return Promise.resolve({
+      type: PAGE,
+      path,
+      resource: null,
+    })
+  }
   return api.sitemap
     .retrieve({ path: path, enabled: true })
     .then(sitemapResponse => {
@@ -53,6 +63,17 @@ const getProduct = currentPage => {
 
 const getPage = currentPage => {
   if (currentPage.type === PAGE) {
+    if (!currentPage.resource) {
+      return Promise.resolve({
+        meta_title:
+          currentPage.path === "/login/admin"
+            ? "Admin Sign In — AURA Store"
+            : "Admin Dashboard — AURA Store",
+        meta_description: "",
+        url: currentPage.path,
+        content: "",
+      })
+    }
     return api.pages
       .retrieve(currentPage.resource)
       .then(({ status, json }) => json)

@@ -79,12 +79,6 @@ router
   .use("/sw.js", ctx =>
     send(ctx, `${publicDir}/../build/public/assets/sw.js`, staticOptions)
   )
-  .use("/admin", ctx =>
-    send(ctx, "index.html", { root: `${publicDir}/admin`, ...staticOptions })
-  )
-  .use("/admin/(.*)", ctx =>
-    send(ctx, "index.html", { root: `${publicDir}/admin`, ...staticOptions })
-  )
   .get(
     /^.+\.(jpg|jpeg|gif|png|bmp|ico|webp|svg|css|js|zip|rar|flv|swf|xls)$/,
     ctx => {

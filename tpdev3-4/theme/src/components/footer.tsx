@@ -77,25 +77,17 @@ const Contacts = ({ contacts }) => {
 }
 
 const Footer: FC<{ settings }> = ({ settings }) => {
-  const footerLogoUrl =
-    themeSettings.footer_logo_url && themeSettings.footer_logo_url.length > 0
-      ? "/assets/images/" + themeSettings.footer_logo_url
-      : settings.logo
-
   return (
     <section className="section section-footer">
-      <hr />
       <footer>
         <div className="container">
           <div className="content">
             <div className="columns is-gapless">
               <div className="column is-5">
                 <div className="mobile-padding">
-                  <div className="footer-logo">
-                    <img src={footerLogoUrl} alt="logo" />
-                  </div>
-                  <p>
-                    <small>{themeSettings.footer_about}</small>
+                  <div className="footer-brand">AURA</div>
+                  <p className="footer-about-text">
+                    {themeSettings.footer_about}
                   </p>
                   <Contacts contacts={themeSettings.footer_contacts} />
                   <SocialIcons icons={themeSettings.footer_social} />

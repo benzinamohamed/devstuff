@@ -78,6 +78,10 @@ const CategoryContainer = props => {
     },
   } = props
 
+  if (!categoryDetails) {
+    return null
+  }
+
   const filterAttributesSummary = getFilterAttributesSummary(productFilter)
   const filterPriceSummary = getFilterPriceSummary(productFilter, settings)
 

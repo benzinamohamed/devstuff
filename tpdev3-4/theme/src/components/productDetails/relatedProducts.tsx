@@ -22,12 +22,14 @@ const RelatedProducts: FC<Props> = props => {
     return (
       <section className="section section-product-related">
         <div className="container">
-          <div className="title is-4 has-text-centered">{title}</div>
+          <div className="editorial-section-head">
+            <h2 className="editorial-section-title">{title}</h2>
+          </div>
           <CustomProducts
             ids={ids}
             sort={null}
             limit={limit}
-            isCentered={true}
+            isCentered={false}
             settings={settings}
             addCartItem={addCartItem}
           />

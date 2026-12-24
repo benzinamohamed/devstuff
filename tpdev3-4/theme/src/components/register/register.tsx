@@ -1,41 +1,28 @@
 import React, { FC, useState } from "react"
 import { Field, Form } from "react-final-form"
-import { Link } from "react-router-dom"
-import { getValidation } from "../../lib/helper"
+import { Link, NavLink } from "react-router-dom"
 import { text } from "../../lib/settings"
 
-const validateRequired = value =>
-  value && value.length > 0 ? undefined : text.required
-
-const validateEmail = value =>
-  value && !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i.test(value)
-    ? text.emailInvalid
-    : undefined
-
-const ReadOnlyField = ({ name, value }) => {
-  return (
-    <div className="checkout-field-preview">
-      <div className="name">{name}</div>
-      <div className="value">{value}</div>
-    </div>
-  )
-}
-
 const InputField = field => (
-  <div className={field.className}>
-    <label htmlFor={field.id}>
-      {field.label}
-      {field.meta.touched && field.meta.error && (
-        <span className="error">{field.meta.error}</span>
-      )}
-    </label>
-    <input
-      {...field.input}
-      placeholder={field.placeholder}
-      id={field.id}
-      disabled={field.disabled}
-      className={field.meta.touched && field.meta.error ? "invalid" : ""}
-    />
+  <div className="auth-field">
+    <div className="auth-label-row">
+      <label htmlFor={field.id}>{field.label}</label>
+    </div>
+    <div className="auth-input-wrap">
+      <input
+        {...field.input}
+        type={field.inputType || field.type || "text"}
+        placeholder={field.placeholder}
+        id={field.id}
+        disabled={field.disabled}
+        autoComplete={field.autoComplete}
+        className={field.meta.touched && field.meta.error ? "invalid" : ""}
+      />
+      {field.inputAction}
+    </div>
+    {field.meta.touched && field.meta.error && (
+      <span className="auth-field-error">{field.meta.error}</span>
+    )}
   </div>
 )
 
@@ -46,259 +33,185 @@ interface Props {
 }
 
 const Register: FC<Props> = props => {
-  const [comparePassword, setComparePassword] = useState("")
-
-  let { onSubmit, registerProperties, checkoutFields } = props
-
-  const getField = fieldName => {
-    const fields = checkoutFields || []
-    const field = fields.find(item => item.name === fieldName)
-    return field
-  }
-
-  const getFieldStatus = fieldName => {
-    const field = getField(fieldName)
-    return field && field.status ? field.status : "required"
-  }
-
-  const isFieldOptional = fieldName => {
-    return getFieldStatus(fieldName) === "optional"
-  }
-
-  const isFieldHidden = fieldName => {
-    return getFieldStatus(fieldName) === "hidden"
-  }
-
-  const validate = getValidation((value, key, string, values) => {
-    const isEmail = key === "email" ? string.email(text.emailInvalid) : string
-    const isConfirmPassword =
-      key === "password_verify" && typeof values.password === "string"
-        ? isEmail.oneOf([values.password], text.password_verify_failed)
-        : isEmail
-    const isRequired = isFieldOptional(key)
-      ? isConfirmPassword
-      : isConfirmPassword.required(text.required)
-
-    return isRequired
-  })
-
-  const getFieldValidators = fieldName => {
-    const isOptional = isFieldOptional(fieldName)
-
-    return value => {
-      const checkValidateRequired = !isOptional && validateRequired(value)
-      const checkValidateEmail = fieldName === "email" && validateEmail(value)
-      const checkConfirmPassword =
-        fieldName === "password_verify" && confirmPassword(value)
-
-      return checkValidateRequired || checkValidateEmail || checkConfirmPassword
-    }
-  }
-
-  const confirmPassword = value => {
-    if (value !== comparePassword) {
-      return text.password_verify_failed
-    }
-    return undefined
-  }
-
-  const getFieldPlaceholder = fieldName => {
-    const field = getField(fieldName)
-    return field && field.placeholder && field.placeholder.length > 0
-      ? field.placeholder
-      : ""
-  }
-
-  const getFieldLabelText = fieldName => {
-    const field = getField(fieldName)
-    if (field && field.label && field.label.length > 0) {
-      return field.label
-    } else {
-      switch (fieldName) {
-        case "first_name":
-          return text.first_name
-          break
-        case "last_name":
-          return text.last_name
-          break
-        case "email":
-          return text.email
-          break
-        case "password":
-          return text.password
-          break
-        case "password_verify":
-          return text.password_verify
-          break
-        default:
-          return "Unnamed field"
-      }
-    }
-  }
-
-  const getFieldLabel = fieldName => {
-    const labelText = getFieldLabelText(fieldName)
-    return isFieldOptional(fieldName)
-      ? `${labelText} (${text.optional})`
-      : labelText
-  }
+  const [showPassword, setShowPassword] = useState(false)
+  const { onSubmit, registerProperties } = props
 
   const initialData = {
     status: false,
     isRightToken: null,
     isCustomerSaved: null,
   }
-
   const registerProps = registerProperties || initialData
 
-  const registerButtonClassName = "account-button button"
-  const inputClassName = "login-input-field"
-  const titleClassName = "login-title"
-  const successAlertText = "success-alert-text"
-  const errorAlertText = "error-alert-text"
-  const loginButtonClass = "account-button button"
+  const validate = values => {
+    const errors: any = {}
+    if (!values.first_name || !values.first_name.trim()) {
+      errors.first_name = text.required
+    }
+    if (!values.last_name || !values.last_name.trim()) {
+      errors.last_name = text.required
+    }
+    if (!values.email || !values.email.trim()) {
+      errors.email = text.required
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
+      errors.email = text.emailInvalid
+    }
+    if (!values.password || values.password.length < 6) {
+      errors.password = "Use at least 6 characters"
+    }
+    if (!values.password_verify) {
+      errors.password_verify = text.required
+    } else if (values.password_verify !== values.password) {
+      errors.password_verify = text.password_verify_failed
+    }
+    return errors
+  }
+
   return (
-    <div className="login-container">
-      <Form onSubmit={onSubmit} validate={validate}>
-        {({ handleSubmit }) => (
-          <form onSubmit={handleSubmit} className="login-form">
-            <div className="register-section">
-              <h2 className={titleClassName}>{text.register_title}</h2>
+    <div className="auth-shell">
+      <div className="auth-split">
+        <div className="auth-media">
+          <img
+            src="/assets/images/cat-workspace.jpg"
+            alt="AURA desk and workspace instruments"
+          />
+          <div className="auth-media-overlay">
+            <h2 className="auth-media-title">Create your account</h2>
+            <p className="auth-media-copy">
+              Save your personal information, delivery preferences, and shipping
+              addresses for faster checkout.
+            </p>
+          </div>
+        </div>
 
-              {!registerProps.status &&
-              !registerProps.isCustomerSaved &&
-              registerProps.isCustomerSaved !== null &&
-              registerProps.isRightToken ? (
-                <p className={errorAlertText}>{text.registry_failed}</p>
-              ) : (
-                ""
-              )}
-              {registerProps.status ? (
-                <p className={successAlertText}>{text.registry_doi_success}</p>
-              ) : (
-                ""
-              )}
-              {registerProps.isCustomerSaved ? (
-                <p className={successAlertText}>{text.registry_completed}</p>
-              ) : (
-                ""
-              )}
-              {!registerProps.isRightToken &&
-              registerProps.isRightToken !== null ? (
-                <p className={errorAlertText}>{text.registry_wrong_token}</p>
-              ) : (
-                ""
-              )}
-              {!registerProps.isCustomerSaved && (
-                <Field
-                  className={inputClassName}
-                  name="first_name"
-                  id="customer.first_name"
-                  component={InputField}
-                  type="text"
-                  props={
-                    registerProps !== undefined &&
-                    registerProps.status && { disabled: true }
-                  }
-                  label={getFieldLabel("first_name")}
-                  placeholder={getFieldPlaceholder("first_name")}
-                />
-              )}
+        <div className="auth-panel">
+          <div className="auth-tabs" role="tablist">
+            <NavLink to="/login" className="auth-tab">
+              Sign in
+            </NavLink>
+            <span className="auth-tab is-active">Create account</span>
+          </div>
 
-              {!registerProps.isCustomerSaved && (
-                <Field
-                  className={inputClassName}
-                  name="last_name"
-                  id="customer.last_name"
-                  component={InputField}
-                  type="text"
-                  props={
-                    registerProps !== undefined &&
-                    registerProps.status && { disabled: true }
-                  }
-                  label={getFieldLabel("last_name")}
-                  placeholder={getFieldPlaceholder("last_name")}
-                />
-              )}
+          <h1 className="auth-heading">Create an account</h1>
+          <p className="auth-subcopy">
+            Register directly with your email to manage orders and profile
+            settings.
+          </p>
 
-              {!registerProps.isCustomerSaved && (
-                <Field
-                  className={inputClassName}
-                  name="email"
-                  id="customer.reg_email"
-                  component={InputField}
-                  type="email"
-                  props={
-                    registerProps !== undefined &&
-                    registerProps.status && { disabled: true }
-                  }
-                  label={getFieldLabel("email")}
-                  placeholder={getFieldPlaceholder("email")}
-                />
-              )}
-
-              {!registerProps.isCustomerSaved && (
-                <Field
-                  className={inputClassName}
-                  name="password"
-                  id="customer.reg_password"
-                  component={InputField}
-                  type="password"
-                  props={
-                    registerProps !== undefined &&
-                    registerProps.status && { disabled: true }
-                  }
-                  label={getFieldLabel("password")}
-                  onBlur={({ currentTarget }) =>
-                    setComparePassword(currentTarget.defaultValue)
-                  }
-                  placeholder={getFieldPlaceholder("password")}
-                />
-              )}
-
-              {!registerProps.isCustomerSaved && (
-                <Field
-                  className={inputClassName}
-                  name="password_verify"
-                  id="customer.reg_password_verify"
-                  component={InputField}
-                  type="password"
-                  props={
-                    registerProps !== undefined &&
-                    registerProps.status && { disabled: true }
-                  }
-                  label={getFieldLabel("password_verify")}
-                  placeholder={getFieldPlaceholder("password_verify")}
-                />
-              )}
-
-              <div className="login-button-wrap">
-                {!registerProps.isCustomerSaved && (
-                  <button
-                    type="submit"
-                    className={registerButtonClassName}
-                    disabled={
-                      registerProps !== undefined && registerProps.status
-                    }
-                  >
-                    {text.register}
-                  </button>
-                )}
-                {registerProps.isCustomerSaved && (
-                  <Link
-                    to="/login"
-                    style={{ textDecoration: "none" }}
-                    key={"back-to-login"}
-                    className={loginButtonClass}
-                  >
-                    {text.back_to_login}
-                  </Link>
-                )}
+          {!registerProps.status &&
+            registerProps.isCustomerSaved === false &&
+            registerProps.isRightToken && (
+              <div className="auth-alert auth-alert-error" role="alert">
+                An account with this email already exists. Try signing in
+                instead.
               </div>
+            )}
+
+          {registerProps.isRightToken === false && (
+            <div className="auth-alert auth-alert-error" role="alert">
+              {text.registry_wrong_token}
             </div>
-          </form>
-        )}
-      </Form>
+          )}
+
+          {registerProps.isCustomerSaved ? (
+            <div className="auth-success-state">
+              <div className="auth-alert auth-alert-success" role="status">
+                Your account has been created. Sign in with your email and
+                password to open your personal dashboard.
+              </div>
+              <Link to="/login" className="button is-primary auth-submit">
+                Sign in to your account
+              </Link>
+            </div>
+          ) : (
+            <Form onSubmit={onSubmit} validate={validate}>
+              {({ handleSubmit, submitting }) => (
+                <form onSubmit={handleSubmit} className="auth-form" noValidate>
+                  <div className="auth-row-2">
+                    <Field
+                      name="first_name"
+                      id="customer.first_name"
+                      component={InputField}
+                      type="text"
+                      autoComplete="given-name"
+                      label="First name"
+                      placeholder="Mohamed"
+                    />
+                    <Field
+                      name="last_name"
+                      id="customer.last_name"
+                      component={InputField}
+                      type="text"
+                      autoComplete="family-name"
+                      label="Last name"
+                      placeholder="Benzina"
+                    />
+                  </div>
+
+                  <Field
+                    name="email"
+                    id="customer.reg_email"
+                    component={InputField}
+                    type="email"
+                    autoComplete="email"
+                    label="Email address"
+                    placeholder="name@example.com"
+                  />
+
+                  <Field
+                    name="mobile"
+                    id="customer.reg_mobile"
+                    component={InputField}
+                    type="tel"
+                    autoComplete="tel"
+                    label="Mobile phone (optional)"
+                    placeholder="+213 550 00 00 00"
+                  />
+
+                  <Field
+                    name="password"
+                    id="customer.reg_password"
+                    component={InputField}
+                    inputType={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    label="Password"
+                    placeholder="At least 6 characters"
+                    inputAction={
+                      <button
+                        type="button"
+                        className="auth-toggle-pw"
+                        onClick={() => setShowPassword(v => !v)}
+                      >
+                        {showPassword ? "Hide" : "Show"}
+                      </button>
+                    }
+                  />
+
+                  <Field
+                    name="password_verify"
+                    id="customer.reg_password_verify"
+                    component={InputField}
+                    inputType={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    label="Confirm password"
+                    placeholder="Repeat your password"
+                  />
+
+                  <div className="auth-actions">
+                    <button
+                      type="submit"
+                      className="button is-primary auth-submit"
+                      disabled={submitting}
+                    >
+                      {submitting ? "Creating account..." : "Create account"}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </Form>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

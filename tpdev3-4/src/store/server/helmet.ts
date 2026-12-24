@@ -19,29 +19,32 @@ export const helmetMiddleware: Middleware = async (ctx, next) => {
     ctx.body = ctx.body.replace(/<script/g, `<script nonce="${nonce}"`)
   if (buffer) ctx.body = Buffer.from(ctx.body)
 
-  const join = (array: string[]) => [
-    "'self'",
-    process.env.NODE_ENV === "development" && "*",
-    ...array,
-  ]
+  const join = (array: string[]) =>
+    [
+      "'self'",
+      process.env.NODE_ENV === "development" ? "*" : "",
+      ...array,
+    ].filter(Boolean)
 
-  const stripeURL = "https://checkout.stripe.com"
+  const stripeCheckoutURL = "https://checkout.stripe.com"
+  const stripeJsURL = "https://js.stripe.com"
 
   helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
     contentSecurityPolicy: {
       useDefaults: true,
       directives: {
         defaultSrc: join([]),
-        scriptSrc: join([stripeURL, `'nonce-${nonce}'`]),
+        scriptSrc: join([stripeCheckoutURL, stripeJsURL, `'nonce-${nonce}'`]),
         imgSrc: join(["data:", "https://*.stripe.com"]),
         connectSrc: join([
-          stripeURL,
+          stripeCheckoutURL,
+          stripeJsURL,
           settings.serverBaseUrl || "*",
           "ws:",
           "wss:",
         ]),
-        frameSrc: join([stripeURL]),
-        "require-trusted-types-for": buffer ? "'script'" : "",
+        frameSrc: join([stripeCheckoutURL, stripeJsURL]),
       },
     },
   })(ctx, () => undefined)

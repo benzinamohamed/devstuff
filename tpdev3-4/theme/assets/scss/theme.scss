@@ -1,19 +1,21 @@
 @import "~bulma/sass/utilities/initial-variables";
 
-$green: #0f62fe;
-$login: #0f62fe;
-$registry: #0353e9;
-$primary: $green;
-$link: #0f62fe;
+$green: #111111;
+$login: #111111;
+$registry: #111111;
+$primary: #111111;
+$link: #111111;
 
-$tag-background-color: #ffdd57;
-$tag-color: rgba(0, 0, 0, 0.7);
-$tag-radius: 3px;
+$family-sans-serif: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
 
-$breadcrumb-item-color: #7a7a7a;
-$breadcrumb-item-separator-color: #7a7a7a;
+$tag-background-color: #111111;
+$tag-color: #ffffff;
+$tag-radius: 0px;
 
-$error-alert-text: #e5443e;
+$breadcrumb-item-color: #666666;
+$breadcrumb-item-separator-color: #b0b0b0;
+
+$error-alert-text: #b91c1c;
 
 @import "~bulma";
 @import "~rc-slider/assets/index.css";

@@ -39,7 +39,7 @@ app
     cors({
       origin: "*",
       allowHeaders:
-        "Origin, X-Requested-With, Content-Type, Accept, Key, Authorization",
+        "Origin, X-Requested-With, Content-Type, Accept, Key, Authorization, X-Order-Id",
       credentials: true,
     })
   ) // cors

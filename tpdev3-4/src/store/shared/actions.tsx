@@ -338,7 +338,12 @@ export const registerUser = (data, callback) => async (dispatch, getState) => {
 export const changecustomerProperties =
   (data, callback) => async (dispatch, getState) => {
     const response = await api.ajax.account.update(data)
-    dispatch(handleAccountProperties())
+    if (response && response.json && response.json.customer_settings) {
+      dispatch(handleAccountProperties(response.json))
+    }
+    if (typeof callback === "function") {
+      callback(response?.json)
+    }
   }
 
 export const cartLayerInitialized =
@@ -394,8 +399,21 @@ export const setCurrentPage = location => async (dispatch, getState) => {
       })
     )
 
+    const isAdminRoute =
+      locationPathname === "/login/admin" ||
+      locationPathname === "/admin" ||
+      locationPathname.startsWith("/admin/")
+
     const category = app.categories.find(c => c.path === locationPathname)
-    if (category) {
+    if (isAdminRoute) {
+      dispatch(
+        receiveSitemap({
+          type: "page",
+          path: locationPathname,
+          resource: null,
+        })
+      )
+    } else if (category) {
       const newCurrentPage = {
         type: "product-category",
         path: category.path,
